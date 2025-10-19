@@ -1,0 +1,63 @@
+/* Remote Cursor Styles */
+.dom-sync-remote-cursor {
+  position: absolute;
+  pointer-events: none;
+  z-index: 2147483646;
+  transition: left 0.1s ease-out, top 0.1s ease-out;
+  transform-origin: top left;
+}
+
+.dom-sync-remote-cursor svg {
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3));
+  display: block;
+}
+
+.dom-sync-remote-cursor .cursor-label {
+  position: absolute;
+  top: 20px;
+  left: 10px;
+  background: #FF5722;
+  color: white;
+  padding: 3px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-family: Arial, sans-serif;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+  line-height: 1.2;
+}
+
+/* Viewer Mode Overlay */
+#dom-sync-viewer-container {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+}
+
+/* Element Highlight Styles */
+.dom-sync-element-highlight {
+  position: absolute;
+  pointer-events: none;
+  z-index: 2147483645;
+  border-radius: 4px;
+  transition: all 0.1s ease-out;
+}
+
+/* Animation */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.dom-sync-remote-cursor {
+  animation: fadeIn 0.2s ease-out;
+}
+
+.dom-sync-element-highlight {
+  animation: fadeIn 0.15s ease-out;
+}

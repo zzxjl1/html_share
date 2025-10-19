@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DOM Sync - 测试页面</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 40px 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 16px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        h1 {
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 36px;
+        }
+
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 16px;
+        }
+
+        .demo-section {
+            margin: 30px 0;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+
+        h2 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 20px;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            margin: 5px;
+            transition: transform 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        input[type="text"], textarea {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            font-size: 14px;
+            font-family: inherit;
+            margin: 10px 0;
+        }
+
+        input[type="text"]:focus, textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .counter {
+            font-size: 48px;
+            font-weight: 700;
+            color: #667eea;
+            text-align: center;
+            margin: 20px 0;
+        }
+
+        .dynamic-content {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 10px 0;
+            border: 2px solid #e5e7eb;
+        }
+
+        .color-box {
+            width: 100%;
+            height: 100px;
+            border-radius: 8px;
+            transition: background 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+            font-size: 18px;
+        }
+
+        ul {
+            list-style: none;
+            padding: 0;
+        }
+
+        li {
+            background: white;
+            padding: 12px;
+            margin: 8px 0;
+            border-radius: 6px;
+            border: 1px solid #e5e7eb;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .delete-btn {
+            background: #ef4444;
+            padding: 6px 12px;
+            font-size: 12px;
+        }
+
+        .instructions {
+            background: #fff3cd;
+            padding: 20px;
+            border-radius: 8px;
+            border-left: 4px solid #ffc107;
+            margin-bottom: 30px;
+        }
+
+        .instructions h3 {
+            color: #856404;
+            margin-bottom: 10px;
+        }
+
+        .instructions ol {
+            list-style: decimal;
+            padding-left: 20px;
+            color: #856404;
+        }
+
+        .instructions li {
+            margin: 5px 0;
+            background: none;
+            border: none;
+            padding: 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔄 DOM Sync 测试页面</h1>
+        <p class="subtitle">这是一个用于测试DOM同步功能的演示页面</p>
+
+        <div class="instructions">
+            <h3>📋 使用说明：</h3>
+            <ol>
+                <li>确保WebSocket服务器正在运行（localhost:8000）</li>
+                <li>在一个浏览器窗口中打开此页面，创建房间（主持人）</li>
+                <li>在另一个窗口中打开此页面，加入房间（观众）</li>
+                <li>在主持人窗口中操作下面的各种功能</li>
+                <li>观察观众窗口是否实时同步</li>
+            </ol>
+        </div>
+
+        <div class="demo-section">
+            <h2>🔢 计数器测试</h2>
+            <div class="counter" id="counter">0</div>
+            <button onclick="increment()">➕ 增加</button>
+            <button onclick="decrement()">➖ 减少</button>
+            <button onclick="reset()">🔄 重置</button>
+        </div>
+
+        <div class="demo-section">
+            <h2>🎨 颜色变换</h2>
+            <div class="color-box" id="colorBox" style="background: #667eea;">
+                点击按钮改变颜色
+            </div>
+            <button onclick="randomColor()">🎲 随机颜色</button>
+            <button onclick="setColor('#667eea')">紫色</button>
+            <button onclick="setColor('#10b981')">绿色</button>
+            <button onclick="setColor('#ef4444')">红色</button>
+        </div>
+
+        <div class="demo-section">
+            <h2>✍️ 文本输入测试</h2>
+            <input type="text" id="textInput" placeholder="在这里输入文字..." oninput="updateText()">
+            <div class="dynamic-content" id="textOutput">您输入的内容将显示在这里</div>
+        </div>
+
+        <div class="demo-section">
+            <h2>📝 待办事项列表</h2>
+            <input type="text" id="todoInput" placeholder="添加新任务..." onkeypress="handleTodoKeyPress(event)">
+            <button onclick="addTodo()">➕ 添加</button>
+            <ul id="todoList"></ul>
+        </div>
+
+        <div class="demo-section">
+            <h2>📦 动态元素创建</h2>
+            <button onclick="addBox()">➕ 添加方块</button>
+            <button onclick="removeBox()">➖ 移除方块</button>
+            <div id="boxContainer" style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 15px;"></div>
+        </div>
+
+        <div class="demo-section">
+            <h2>⏰ 实时时间</h2>
+            <div class="counter" id="clock" style="font-size: 32px;">--:--:--</div>
+            <button onclick="toggleClock()">⏯️ 开始/停止</button>
+        </div>
+    </div>
+
+    <script>
+        // 计数器
+        let count = 0;
+        function increment() {
+            count++;
+            document.getElementById('counter').textContent = count;
+        }
+        function decrement() {
+            count--;
+            document.getElementById('counter').textContent = count;
+        }
+        function reset() {
+            count = 0;
+            document.getElementById('counter').textContent = count;
+        }
+
+        // 颜色变换
+        function randomColor() {
+            const r = Math.floor(Math.random() * 256);
+            const g = Math.floor(Math.random() * 256);
+            const b = Math.floor(Math.random() * 256);
+            const color = `rgb(${r}, ${g}, ${b})`;
+            setColor(color);
+        }
+        function setColor(color) {
+            const box = document.getElementById('colorBox');
+            box.style.background = color;
+            box.textContent = color;
+        }
+
+        // 文本输入
+        function updateText() {
+            const input = document.getElementById('textInput');
+            const output = document.getElementById('textOutput');
+            output.textContent = input.value || '您输入的内容将显示在这里';
+        }
+
+        // 待办事项
+        let todoId = 0;
+        function addTodo() {
+            const input = document.getElementById('todoInput');
+            const text = input.value.trim();
+            if (!text) return;
+
+            const list = document.getElementById('todoList');
+            const li = document.createElement('li');
+            li.innerHTML = `
+                <span>${text}</span>
+                <button class="delete-btn" onclick="deleteTodo(this)">删除</button>
+            `;
+            list.appendChild(li);
+            input.value = '';
+        }
+        function deleteTodo(btn) {
+            btn.parentElement.remove();
+        }
+        function handleTodoKeyPress(event) {
+            if (event.key === 'Enter') {
+                addTodo();
+            }
+        }
+
+        // 动态方块
+        let boxCount = 0;
+        function addBox() {
+            const container = document.getElementById('boxContainer');
+            const box = document.createElement('div');
+            boxCount++;
+            const hue = (boxCount * 50) % 360;
+            box.style.cssText = `
+                width: 60px;
+                height: 60px;
+                background: hsl(${hue}, 70%, 60%);
+                border-radius: 8px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                color: white;
+                font-weight: bold;
+            `;
+            box.textContent = boxCount;
+            container.appendChild(box);
+        }
+        function removeBox() {
+            const container = document.getElementById('boxContainer');
+            if (container.lastChild) {
+                container.removeChild(container.lastChild);
+            }
+        }
+
+        // 时钟
+        let clockInterval = null;
+        function updateClock() {
+            const now = new Date();
+            const hours = String(now.getHours()).padStart(2, '0');
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            const seconds = String(now.getSeconds()).padStart(2, '0');
+            document.getElementById('clock').textContent = `${hours}:${minutes}:${seconds}`;
+        }
+        function toggleClock() {
+            if (clockInterval) {
+                clearInterval(clockInterval);
+                clockInterval = null;
+            } else {
+                updateClock();
+                clockInterval = setInterval(updateClock, 1000);
+            }
+        }
+    </script>
+</body>
+</html>

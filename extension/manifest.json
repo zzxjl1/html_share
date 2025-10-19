@@ -1,0 +1,34 @@
+{
+  "manifest_version": 3,
+  "name": "DOM Sync - Multi-user Page Sharing",
+  "version": "1.0.0",
+  "description": "实时同步和共享网页DOM内容，支持多用户交互和鼠标指针同步",
+  "permissions": [
+    "activeTab",
+    "storage",
+    "tabs"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["utils.js", "content.js"],
+      "css": ["content.css"],
+      "run_at": "document_end"
+    }
+  ],
+  "action": {
+    "default_popup": "popup.html"
+  },
+  "web_accessible_resources": [
+    {
+      "resources": ["cursor.svg", "viewer.html", "viewer.js", "utils.js"],
+      "matches": ["<all_urls>"]
+    }
+  ]
+}
