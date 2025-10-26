@@ -110,6 +110,26 @@
 
       case 'user_joined':
         console.log('[DOM Sync] 用户加入:', data.user_id);
+        // 如果是主持人，重新发送DOM给新加入的用户
+        if (role === 'host') {
+          console.log('[DOM Sync] 检测到新用户，重新发送DOM');
+          sendInitialDOM();
+        }
+        break;
+
+      case 'request_dom':
+        console.log('[DOM Sync] 服务器请求发送DOM:', data.message);
+        if (role === 'host') {
+          console.log('[DOM Sync] 响应DOM请求');
+          sendInitialDOM();
+        }
+        break;
+
+      case 'resource_request':
+        console.log('[DOM Sync] 收到资源请求:', data.url);
+        if (role === 'host') {
+          handleResourceRequest(data.request_id, data.url);
+        }
         break;
 
       case 'user_left':
@@ -132,8 +152,11 @@
   function startHostMode() {
     console.log('[DOM Sync] 启动主持人模式');
     
-    // 发送初始DOM
-    sendInitialDOM();
+    // 延迟发送初始DOM，确保页面完全加载
+    setTimeout(() => {
+      console.log('[DOM Sync] 发送初始DOM');
+      sendInitialDOM();
+    }, 500);
 
     // 监听DOM变化
     observeDOM();
@@ -186,8 +209,38 @@
 
   // 发送初始DOM
   function sendInitialDOM() {
+    // 检查是否在房间中
+    if (!roomId) {
+      console.warn('[DOM Sync] 无法发送DOM：未加入房间');
+      return;
+    }
+    
+    // 检查是否为主持人
+    if (role !== 'host') {
+      console.warn('[DOM Sync] 无法发送DOM：只有主持人可以发送');
+      return;
+    }
+    
+    // 检查WebSocket连接
+    if (!ws || ws.readyState !== WebSocket.OPEN) {
+      console.warn('[DOM Sync] 无法发送DOM：WebSocket未连接');
+      return;
+    }
+    
     const dom = document.documentElement.outerHTML;
     const url = window.location.href;
+    
+    console.log('[DOM Sync] 准备发送DOM', {
+      domLength: dom.length,
+      url: url,
+      roomId: roomId,
+      role: role
+    });
+    
+    if (!dom || dom.length < 100) {
+      console.warn('[DOM Sync] DOM内容太短，可能还未加载完成:', dom.length);
+      return;
+    }
     
     sendMessage({
       type: 'dom_update',
@@ -195,6 +248,8 @@
       url: url,
       timestamp: Date.now()
     });
+    
+    console.log('[DOM Sync] DOM已发送');
   }
 
   // 使用共享工具函数代替本地函数
@@ -381,6 +436,79 @@
       }
     }
   }
+
+  // 处理资源请求（主持人端）
+  async function handleResourceRequest(requestId, url) {
+    console.log('[DOM Sync] 处理资源请求:', { requestId, url });
+    
+    // 检测并过滤无效URL
+    if (!url || url.startsWith('chrome-extension://')) {
+      console.error('[DOM Sync] 无效的资源URL（chrome-extension）:', url);
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify({
+          type: 'resource_response',
+          request_id: requestId,
+          error: 'Invalid URL: chrome-extension not supported'
+        }));
+      }
+      return;
+    }
+    
+    try {
+      // 如果是相对URL，基于当前页面URL解析为绝对URL
+      let absoluteUrl = url;
+      if (!/^(https?:|data:|blob:)/i.test(url)) {
+        absoluteUrl = new URL(url, window.location.href).href;
+        console.log('[DOM Sync] 相对URL转绝对URL:', url, '→', absoluteUrl);
+      }
+      
+      // 获取资源
+      const response = await fetch(absoluteUrl);
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+      }
+      
+      // 获取二进制数据
+      const blob = await response.blob();
+      const contentType = response.headers.get('content-type') || 'application/octet-stream';
+      
+      // 转换为base64
+      const reader = new FileReader();
+      reader.onloadend = function() {
+        const base64Data = reader.result.split(',')[1]; // 移除 data:xxx;base64, 前缀
+        
+        // 发送资源响应
+        if (ws && ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({
+            type: 'resource_response',
+            request_id: requestId,
+            data: base64Data,
+            content_type: contentType
+          }));
+          console.log('[DOM Sync] 资源响应已发送:', {
+            requestId,
+            size: base64Data.length,
+            contentType
+          });
+        }
+      };
+      
+      reader.readAsDataURL(blob);
+      
+    } catch (error) {
+      console.error('[DOM Sync] 资源获取失败:', error);
+      
+      // 发送错误响应
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify({
+          type: 'resource_response',
+          request_id: requestId,
+          error: error.message
+        }));
+      }
+    }
+  }
+
 
   // 更新DOM
   function updateDOM(html) {
@@ -719,115 +847,26 @@
   }
 
   // 追踪鼠标位置
+  // 跟踪鼠标位置（主持人端）
   function trackMousePosition() {
-    let mouseTimeout;
-    let lastHoveredElement = null;
-    
-    document.addEventListener('mousemove', (e) => {
-      clearTimeout(mouseTimeout);
-      mouseTimeout = setTimeout(() => {
-        // 使用页面坐标（包含滚动）
-        const x = e.pageX || (e.clientX + window.pageXOffset);
-        const y = e.pageY || (e.clientY + window.pageYOffset);
-        
-        // 获取当前悬浮的元素路径
-        const elementPath = e.target ? getElementPath(e.target) : null;
-        
-        sendMessage({
-          type: 'mouse_move',
-          x: x,
-          y: y,
-          elementPath: elementPath,
-          scrollX: window.pageXOffset,
-          scrollY: window.pageYOffset
-        });
-      }, 50);
-    }, { passive: true });
+    // 使用共享工具函数创建鼠标跟踪器
+    DOMSyncUtils.createMouseTracker(document, (x, y, elementPath, scrollX, scrollY) => {
+      sendMessage({
+        type: 'mouse_move',
+        x: x,
+        y: y,
+        elementPath: elementPath,
+        scrollX: scrollX,
+        scrollY: scrollY
+      });
+    }, {
+      throttleInterval: 16 // 60fps
+    });
   }
 
-  // 更新远程光标
+  // 更新远程光标（使用共享工具函数）
   function updateRemoteCursor(userId, x, y, elementPath) {
-    let cursor = document.getElementById('cursor-' + userId);
-    
-    if (!cursor) {
-      cursor = document.createElement('div');
-      cursor.id = 'cursor-' + userId;
-      cursor.className = 'dom-sync-remote-cursor';
-      
-      // 为每个用户生成不同的颜色
-      const colors = ['#FF5722', '#2196F3', '#4CAF50', '#FFC107', '#9C27B0', '#00BCD4'];
-      const colorIndex = Math.abs(userId.split('').reduce((a, b) => a + b.charCodeAt(0), 0)) % colors.length;
-      const color = colors[colorIndex];
-      
-      cursor.innerHTML = `
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-          <path d="M5 3L19 12L12 13L9 20L5 3Z" fill="${color}" stroke="white" stroke-width="1"/>
-        </svg>
-        <span class="cursor-label" style="background: ${color};">${userId.substring(0, 8)}</span>
-      `;
-      document.body.appendChild(cursor);
-      mousePositions.set(userId, cursor);
-    }
-
-    // 使用绝对定位（相对于页面，不是视口）
-    cursor.style.position = 'absolute';
-    cursor.style.left = x + 'px';
-    cursor.style.top = y + 'px';
-    
-    // 高亮当前悬浮的元素
-    highlightHoveredElement(userId, elementPath);
-  }
-  
-  // 高亮用户悬浮的元素
-  function highlightHoveredElement(userId, elementPath) {
-    // 移除之前的高亮
-    const oldHighlight = document.getElementById('highlight-' + userId);
-    if (oldHighlight) {
-      oldHighlight.remove();
-    }
-    
-    if (!elementPath) return;
-    
-    try {
-      const element = document.querySelector(elementPath);
-      if (!element || element === document.body || element === document.documentElement) {
-        return;
-      }
-      
-      // 创建高亮边框
-      const highlight = document.createElement('div');
-      highlight.id = 'highlight-' + userId;
-      highlight.className = 'dom-sync-element-highlight';
-      
-      // 获取元素的位置和大小
-      const rect = element.getBoundingClientRect();
-      const scrollX = window.pageXOffset;
-      const scrollY = window.pageYOffset;
-      
-      // 获取用户颜色
-      const colors = ['#FF5722', '#2196F3', '#4CAF50', '#FFC107', '#9C27B0', '#00BCD4'];
-      const colorIndex = Math.abs(userId.split('').reduce((a, b) => a + b.charCodeAt(0), 0)) % colors.length;
-      const color = colors[colorIndex];
-      
-      highlight.style.cssText = `
-        position: absolute;
-        left: ${rect.left + scrollX}px;
-        top: ${rect.top + scrollY}px;
-        width: ${rect.width}px;
-        height: ${rect.height}px;
-        border: 2px solid ${color};
-        background: ${color}22;
-        pointer-events: none;
-        z-index: 2147483645;
-        border-radius: 4px;
-        box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.5);
-        transition: all 0.1s ease-out;
-      `;
-      
-      document.body.appendChild(highlight);
-    } catch (e) {
-      console.error('[DOM Sync] 高亮元素失败:', e);
-    }
+    DOMSyncUtils.updateRemoteCursor(document, userId, x, y, elementPath);
   }
 
   // 移除远程光标

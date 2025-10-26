@@ -259,6 +259,52 @@ const DOMSyncUtils = {
     }
     
     return modifiedHtml;
+  },
+  
+  // 创建鼠标移动跟踪器（节流版本）
+  // callback: (x, y, elementPath, scrollX, scrollY) => void
+  createMouseTracker(doc, callback, options = {}) {
+    const throttleInterval = options.throttleInterval || 16; // 默认16ms，约60fps
+    let lastSendTime = 0;
+    
+    const handleMouseMove = (e) => {
+      const now = Date.now();
+      
+      // 节流：确保不会发送过于频繁
+      if (now - lastSendTime < throttleInterval) {
+        return;
+      }
+      
+      lastSendTime = now;
+      
+      // 获取滚动偏移
+      let scrollTop, scrollLeft;
+      if (doc.defaultView) {
+        scrollTop = doc.defaultView.pageYOffset || doc.documentElement.scrollTop;
+        scrollLeft = doc.defaultView.pageXOffset || doc.documentElement.scrollLeft;
+      } else {
+        scrollTop = doc.documentElement.scrollTop;
+        scrollLeft = doc.documentElement.scrollLeft;
+      }
+      
+      // 计算页面坐标（包含滚动）
+      const pageX = e.clientX + scrollLeft;
+      const pageY = e.clientY + scrollTop;
+      
+      // 获取当前悬浮的元素路径
+      const elementPath = e.target ? this.getElementPath(e.target, doc.documentElement) : null;
+      
+      // 调用回调
+      callback(pageX, pageY, elementPath, scrollLeft, scrollTop);
+    };
+    
+    // 添加事件监听器
+    doc.addEventListener('mousemove', handleMouseMove, { passive: true });
+    
+    // 返回清理函数
+    return () => {
+      doc.removeEventListener('mousemove', handleMouseMove);
+    };
   }
 };
 

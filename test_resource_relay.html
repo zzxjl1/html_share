@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>资源中继测试页面</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            margin: 0;
+            font-size: 2em;
+        }
+        
+        .section {
+            background: white;
+            padding: 25px;
+            margin-bottom: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .section h2 {
+            margin-top: 0;
+            color: #667eea;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+        }
+        
+        .image-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+        
+        .image-item {
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            overflow: hidden;
+            background: #fafafa;
+        }
+        
+        .image-item img {
+            width: 100%;
+            height: 150px;
+            object-fit: cover;
+            display: block;
+        }
+        
+        .image-item .caption {
+            padding: 10px;
+            font-size: 0.85em;
+            color: #666;
+            text-align: center;
+        }
+        
+        .info {
+            background: #e3f2fd;
+            border-left: 4px solid #2196f3;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 4px;
+        }
+        
+        .warning {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 4px;
+        }
+        
+        .success {
+            background: #d4edda;
+            border-left: 4px solid #28a745;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 4px;
+        }
+        
+        code {
+            background: #f4f4f4;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-family: 'Courier New', monospace;
+        }
+        
+        .test-controls {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1em;
+            transition: background 0.3s;
+        }
+        
+        button:hover {
+            background: #5568d3;
+        }
+        
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        
+        #log {
+            background: #1e1e1e;
+            color: #d4d4d4;
+            padding: 15px;
+            border-radius: 5px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.85em;
+            max-height: 300px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+        
+        .log-entry {
+            margin-bottom: 5px;
+            padding: 3px 0;
+        }
+        
+        .log-info { color: #4fc3f7; }
+        .log-success { color: #81c784; }
+        .log-warning { color: #ffb74d; }
+        .log-error { color: #e57373; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🔄 资源中继测试页面</h1>
+        <p>测试DOM Sync的资源中继功能</p>
+    </div>
+
+    <div class="section">
+        <h2>📋 测试说明</h2>
+        <div class="info">
+            <strong>测试目的：</strong> 验证当Viewer无法直接加载跨域资源时，通过服务端中继（Host获取→服务端→Viewer）的机制是否正常工作。
+        </div>
+        
+        <div class="warning">
+            <strong>测试步骤：</strong>
+            <ol>
+                <li>在此页面创建DOM Sync房间（作为主持人）</li>
+                <li>打开观看窗口（作为观众）</li>
+                <li>观察下方图片是否能在观看窗口正确显示</li>
+                <li>查看控制台日志，验证资源中继流程</li>
+            </ol>
+        </div>
+    </div>
+
+    <div class="section">
+        <h2>🖼️ 测试图片 - 外部跨域资源</h2>
+        <p>这些图片来自外部域名，Viewer可能因CSP/CORS限制无法直接加载，需要通过资源中继。</p>
+        
+        <div class="image-grid">
+            <div class="image-item">
+                <img src="https://picsum.photos/200/150?random=1" alt="Random 1">
+                <div class="caption">Lorem Picsum #1</div>
+            </div>
+            
+            <div class="image-item">
+                <img src="https://picsum.photos/200/150?random=2" alt="Random 2">
+                <div class="caption">Lorem Picsum #2</div>
+            </div>
+            
+            <div class="image-item">
+                <img src="https://picsum.photos/200/150?random=3" alt="Random 3">
+                <div class="caption">Lorem Picsum #3</div>
+            </div>
+            
+            <div class="image-item">
+                <img src="https://picsum.photos/200/150?random=4" alt="Random 4">
+                <div class="caption">Lorem Picsum #4</div>
+            </div>
+            
+            <div class="image-item">
+                <img src="https://via.placeholder.com/200x150/667eea/ffffff?text=Placeholder+1" alt="Placeholder 1">
+                <div class="caption">Placeholder #1</div>
+            </div>
+            
+            <div class="image-item">
+                <img src="https://via.placeholder.com/200x150/764ba2/ffffff?text=Placeholder+2" alt="Placeholder 2">
+                <div class="caption">Placeholder #2</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="section">
+        <h2>📄 测试CSS - 外部样式表</h2>
+        <p>测试外部CSS文件加载失败时的中继机制。</p>
+        
+        <div class="info">
+            <strong>测试方式：</strong> 
+            <ul>
+                <li>点击下方按钮添加一个外部CSS链接</li>
+                <li>如果直接加载失败，应该触发中继机制</li>
+                <li>观察控制台日志查看中继流程</li>
+            </ul>
+        </div>
+        
+        <button onclick="testExternalCSS()">📄 添加外部CSS测试</button>
+    </div>
+
+    <div class="section">
+        <h2>📜 测试JavaScript - 外部脚本</h2>
+        <p>测试外部JS文件加载失败时的中继机制。</p>
+        
+        <div class="warning">
+            <strong>注意：</strong> 外部JS中继后会重新执行，请注意副作用。内联脚本不会触发中继。
+        </div>
+        
+        <button onclick="testExternalJS()">📜 添加外部JS测试</button>
+    </div>
+
+    <div class="section">
+        <h2>❌ 不支持中继的资源类型</h2>
+        <p>以下资源类型加载失败时<strong>不会</strong>触发中继（按设计）：</p>
+        
+        <div class="warning">
+            <ul>
+                <li>视频 (VIDEO) - 文件太大，不适合中继</li>
+                <li>音频 (AUDIO) - 文件太大，不适合中继</li>
+                <li>字体 (@font-face) - 通常通过CDN加载</li>
+                <li>iframe - 独立文档，有自己的安全上下文</li>
+            </ul>
+        </div>
+        
+        <!-- 示例：这个视频加载失败不会触发中继 -->
+        <video width="200" controls style="display: none;">
+            <source src="https://invalid-domain.com/video.mp4" type="video/mp4">
+        </video>
+    </div>
+
+
+    <div class="section">
+        <h2>🎨 测试图片 - Data URL（无需中继）</h2>
+        <p>这些使用Data URL，应该可以直接显示，无需中继。</p>
+        
+        <div class="image-grid">
+            <div class="image-item">
+                <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='150'%3E%3Crect fill='%23667eea' width='200' height='150'/%3E%3Ctext x='50%25' y='50%25' text-anchor='middle' fill='white' font-size='20'%3ESVG 1%3C/text%3E%3C/svg%3E" alt="SVG 1">
+                <div class="caption">Data URL SVG #1</div>
+            </div>
+            
+            <div class="image-item">
+                <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='150'%3E%3Crect fill='%23764ba2' width='200' height='150'/%3E%3Ctext x='50%25' y='50%25' text-anchor='middle' fill='white' font-size='20'%3ESVG 2%3C/text%3E%3C/svg%3E" alt="SVG 2">
+                <div class="caption">Data URL SVG #2</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="section">
+        <h2>🔧 测试控制</h2>
+        <div class="test-controls">
+            <button onclick="addMoreImages()">➕ 动态添加更多图片</button>
+            <button onclick="clearLog()">🗑️ 清空日志</button>
+            <button onclick="testInvalidUrl()">⚠️ 测试无效URL</button>
+        </div>
+    </div>
+
+    <div class="section">
+        <h2>📊 预期结果</h2>
+        <div class="success">
+            <strong>✅ 成功标志：</strong>
+            <ul>
+                <li>主持人页面：所有资源正常加载</li>
+                <li>观看窗口：
+                    <ul>
+                        <li>✅ 图片通过中继显示（控制台有"资源中继成功"日志）</li>
+                        <li>✅ CSS通过中继加载（如果加载失败）</li>
+                        <li>✅ JS通过中继加载（如果加载失败）</li>
+                        <li>✅ Data URL资源直接显示（无中继日志）</li>
+                        <li>❌ 视频/音频失败不触发中继（按设计）</li>
+                    </ul>
+                </li>
+                <li>服务端日志：显示resource_request和resource_response消息流</li>
+            </ul>
+        </div>
+        
+        <div class="warning">
+            <strong>⚠️ 预期的控制台日志流程（仅图片/CSS/JS）：</strong>
+            <ol>
+                <li><code class="log-info">[Viewer] 资源加载失败，尝试中继: {type: IMG, url: https://...}</code></li>
+                <li><code class="log-info">[Viewer] 请求中继资源: http://localhost:8000/relay/...</code></li>
+                <li><code class="log-success">[Host] 收到资源请求: https://...</code></li>
+                <li><code class="log-success">[Host] 资源响应已发送: {requestId, size, contentType}</code></li>
+                <li><code class="log-success">[Viewer] 资源中继成功: https://...</code></li>
+            </ol>
+        </div>
+        
+        <div class="info">
+            <strong>ℹ️ 资源类型过滤：</strong>
+            <ul>
+                <li>✅ IMG, SOURCE, LINK[rel=stylesheet], SCRIPT[src] → 触发中继</li>
+                <li>❌ VIDEO, AUDIO, IFRAME, 内联脚本等 → 不触发中继</li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="section">
+        <h2>📝 实时日志</h2>
+        <div id="log"></div>
+    </div>
+
+    <script>
+        // 简单的日志系统
+        const logDiv = document.getElementById('log');
+        
+        function addLog(message, type = 'info') {
+            const timestamp = new Date().toLocaleTimeString();
+            const entry = document.createElement('div');
+            entry.className = `log-entry log-${type}`;
+            entry.textContent = `[${timestamp}] ${message}`;
+            logDiv.appendChild(entry);
+            logDiv.scrollTop = logDiv.scrollHeight;
+        }
+        
+        function clearLog() {
+            logDiv.innerHTML = '';
+            addLog('日志已清空', 'info');
+        }
+        
+        // 监听图片加载事件
+        document.addEventListener('load', (e) => {
+            if (e.target.tagName === 'IMG') {
+                const src = e.target.src.substring(0, 50);
+                addLog(`图片加载成功: ${src}...`, 'success');
+            }
+        }, true);
+        
+        document.addEventListener('error', (e) => {
+            if (e.target.tagName === 'IMG') {
+                const src = e.target.src.substring(0, 50);
+                addLog(`图片加载失败: ${src}...`, 'warning');
+            }
+        }, true);
+        
+        // 动态添加图片
+        function addMoreImages() {
+            const grid = document.querySelector('.image-grid');
+            const randomNum = Math.floor(Math.random() * 1000);
+            
+            const item = document.createElement('div');
+            item.className = 'image-item';
+            item.innerHTML = `
+                <img src="https://picsum.photos/200/150?random=${randomNum}" alt="Dynamic ${randomNum}">
+                <div class="caption">动态添加 #${randomNum}</div>
+            `;
+            
+            grid.appendChild(item);
+            addLog(`动态添加图片: random=${randomNum}`, 'info');
+        }
+        
+        // 测试无效URL
+        function testInvalidUrl() {
+            const grid = document.querySelector('.image-grid');
+            
+            const item = document.createElement('div');
+            item.className = 'image-item';
+            item.innerHTML = `
+                <img src="https://invalid-domain-12345.com/missing-image.jpg" alt="Invalid">
+                <div class="caption">无效URL测试</div>
+            `;
+            
+            grid.appendChild(item);
+            addLog('添加无效URL图片，测试错误处理', 'warning');
+        }
+        
+        // 测试外部CSS
+        function testExternalCSS() {
+            const link = document.createElement('link');
+            link.rel = 'stylesheet';
+            link.href = 'https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap';
+            
+            link.addEventListener('load', () => {
+                addLog('外部CSS加载成功: Google Fonts', 'success');
+            });
+            
+            link.addEventListener('error', () => {
+                addLog('外部CSS加载失败，应触发中继', 'warning');
+            });
+            
+            document.head.appendChild(link);
+            addLog('添加外部CSS: Google Fonts', 'info');
+        }
+        
+        // 测试外部JS
+        function testExternalJS() {
+            const script = document.createElement('script');
+            // 使用一个可能跨域的CDN
+            script.src = 'https://cdnjs.cloudflare.com/ajax/libs/lodash.js/4.17.21/lodash.min.js';
+            
+            script.addEventListener('load', () => {
+                addLog('外部JS加载成功: lodash', 'success');
+                if (typeof _ !== 'undefined') {
+                    addLog('lodash已可用: _.VERSION = ' + _.VERSION, 'success');
+                }
+            });
+            
+            script.addEventListener('error', () => {
+                addLog('外部JS加载失败，应触发中继', 'warning');
+            });
+            
+            document.head.appendChild(script);
+            addLog('添加外部JS: lodash', 'info');
+        }
+        
+        // 初始日志
+        addLog('测试页面已加载', 'info');
+        addLog('等待图片加载...', 'info');
+        
+        // 页面加载完成后的统计
+        window.addEventListener('load', () => {
+            const images = document.querySelectorAll('img');
+            addLog(`页面共有 ${images.length} 个图片元素`, 'success');
+        });
+    </script>
+</body>
+</html>
